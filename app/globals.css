@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+:root {
+  /* Paleta definitiva — mezcla la tapa del libro (crema + oscuro + dorado)
+   * con el azul de marca del cliente, cada color con un rol fijo:
+   * dorado = acento principal (títulos, líneas, botón, bordes de input),
+   * azul   = acento secundario, reservado a detalles puntuales (badge, ícono
+   *          de confirmación) para no competir con el dorado.
+   */
+  --page-bg: #f8f3ee; /* crema del hero, igual que la tapa */
+  --card-bg: #1c1a17; /* negro cálido del formulario, no negro puro */
+
+  --ink: #1c1a17; /* texto principal sobre crema */
+  --ink-muted: #756e60; /* texto secundario sobre crema */
+  --paper: #f8f3ee; /* texto/labels sobre el card oscuro */
+  --paper-muted: #a49c8a; /* texto secundario sobre el card oscuro */
+
+  --gold: #cda349;
+  --gold-light: #dbb865; /* hover (ej. botón) */
+  --gold-active: #e2c06f; /* feedback interactivo: toggle seleccionado, foco de input */
+  --blue: #0365a1;
+  --placeholder: #6b6558;
+}
+
+@theme inline {
+  --color-page-bg: var(--page-bg);
+  --color-card-bg: var(--card-bg);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-paper: var(--paper);
+  --color-paper-muted: var(--paper-muted);
+  --color-gold: var(--gold);
+  --color-gold-light: var(--gold-light);
+  --color-gold-active: var(--gold-active);
+  --color-blue: var(--blue);
+  --color-placeholder: var(--placeholder);
+  --font-serif: var(--font-display);
+  --font-sans: var(--font-body);
+}
+
+body {
+  background: var(--page-bg);
+  color: var(--ink);
+}
