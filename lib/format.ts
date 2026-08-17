@@ -29,3 +29,37 @@ export function formatEventTimeEs(iso: string): string {
     timeZone: "America/Montevideo",
   }).format(new Date(iso));
 }
+
+/** Fecha + hora corta para el panel de admin, ej: "17/08/2026 14:32". */
+export function formatDateTimeShortEs(iso: string): string {
+  const date = new Date(iso);
+  const datePart = new Intl.DateTimeFormat("es-UY", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    timeZone: "America/Montevideo",
+  }).format(date);
+  const timePart = new Intl.DateTimeFormat("es-UY", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: "America/Montevideo",
+  }).format(date);
+  return `${datePart} ${timePart}`;
+}
+
+/** Fecha de hoy (YYYY-MM-DD) en la zona horaria del evento, para nombres de archivo, etc. */
+export function todayYmdEs(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Montevideo" }).format(new Date());
+}
+
+/** Fecha corta para el eje X del gráfico, ej: "17 ago" a partir de "2026-08-17". */
+export function formatShortDayEs(ymd: string): string {
+  const [year, month, day] = ymd.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return new Intl.DateTimeFormat("es-UY", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  }).format(date);
+}
