@@ -40,6 +40,3 @@ export const VENUE_NAME = "Hotel Dazzler";
 export const VENUE_MAP_URL = "https://maps.app.goo.gl/px52N6pxAWTzDnF89";
 
 export const ORGANIZER_EMAIL = process.env.ORGANIZER_EMAIL;
-
-/** Milestones (días restantes) en los que se manda recordatorio. 0 = día del evento. */
-export const REMINDER_MILESTONES = [7, 3, 1, 0] as const;

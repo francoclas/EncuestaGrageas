@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseServerClient } from "@/lib/supabase-server";
 import { getEventConfig } from "@/lib/event";
-import { REMINDER_MILESTONES } from "@/lib/config";
 import { reminderCopy, sendReminderEmail } from "@/lib/email";
 import { sendReminderWhatsapp } from "@/lib/whatsapp";
 
@@ -15,16 +14,22 @@ function isAuthorized(request: NextRequest): boolean {
   return request.headers.get("authorization") === `Bearer ${secret}`;
 }
 
-function daysUntil(eventDateIso: string): number {
-  const now = new Date();
-  const event = new Date(eventDateIso);
-  const startOfToday = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-  const startOfEventDay = Date.UTC(
-    event.getUTCFullYear(),
-    event.getUTCMonth(),
-    event.getUTCDate()
-  );
-  return Math.round((startOfEventDay - startOfToday) / 86_400_000);
+const EVENT_TZ = "America/Montevideo";
+const ymdFormatter = new Intl.DateTimeFormat("en-CA", { timeZone: EVENT_TZ }); // "en-CA" da YYYY-MM-DD
+
+/** Fecha calendario (YYYY-MM-DD) de una fecha ISO, en la zona horaria del evento. */
+function toEventYmd(iso: string): string {
+  return ymdFormatter.format(new Date(iso));
+}
+
+/** Días entre dos fechas YYYY-MM-DD (positivo si `to` es posterior a `from`). */
+function daysBetweenYmd(fromYmd: string, toYmd: string): number {
+  const [fy, fm, fd] = fromYmd.split("-").map(Number);
+  const [ty, tm, td] = toYmd.split("-").map(Number);
+  // Date.UTC espera el mes 0-indexado; fy/fm/fd vienen 1-indexados del string.
+  const from = Date.UTC(fy, fm - 1, fd);
+  const to = Date.UTC(ty, tm - 1, td);
+  return Math.round((to - from) / 86_400_000);
 }
 
 export async function GET(request: NextRequest) {
@@ -42,26 +47,28 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ skipped: true, reason: "Fecha del evento no confirmada" });
   }
 
-  const daysRemaining = daysUntil(event.date);
+  const today = toEventYmd(new Date().toISOString());
+  const eventDay = toEventYmd(event.date);
+  const daysRemaining = daysBetweenYmd(today, eventDay);
 
-  if (!REMINDER_MILESTONES.includes(daysRemaining as (typeof REMINDER_MILESTONES)[number])) {
-    return NextResponse.json({ skipped: true, daysRemaining });
+  if (daysRemaining < 0) {
+    return NextResponse.json({ skipped: true, reason: "El evento ya pasó" });
   }
 
-  // `last_reminder_milestone` empieza en null (nunca se mandó nada), así que
-  // el filtro tiene que cubrir tanto null como "milestone distinto" — un
-  // .neq() solo no matchea filas null en SQL.
+  // `last_reminder_sent` empieza en null (nunca se mandó nada), así que el
+  // filtro tiene que cubrir tanto null como "no es hoy" — un .neq() solo no
+  // matchea filas null en SQL.
   const { data: registrations, error } = await supabase
     .from("registrations")
-    .select("id, name, contact_channel, email, phone, last_reminder_milestone")
-    .or(`last_reminder_milestone.is.null,last_reminder_milestone.neq.${daysRemaining}`);
+    .select("id, name, contact_channel, email, phone")
+    .or(`last_reminder_sent.is.null,last_reminder_sent.neq.${today}`);
 
   if (error) {
     console.error("Error leyendo registros para recordatorios", error);
     return NextResponse.json({ error: "No pudimos leer los registros" }, { status: 500 });
   }
 
-  const copy = reminderCopy(daysRemaining);
+  const copy = reminderCopy(daysRemaining, event);
   let sent = 0;
   let failed = 0;
 
@@ -80,7 +87,7 @@ export async function GET(request: NextRequest) {
 
       await supabase
         .from("registrations")
-        .update({ last_reminder_milestone: daysRemaining })
+        .update({ last_reminder_sent: today })
         .eq("id", registration.id);
 
       sent += 1;

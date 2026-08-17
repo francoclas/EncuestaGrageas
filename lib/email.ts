@@ -1,6 +1,6 @@
 import { Resend } from "resend";
 import { EventInfo, ORGANIZER_EMAIL } from "./config";
-import { formatEventDateEs } from "./format";
+import { formatEventDateEs, formatEventTimeEs } from "./format";
 
 // TODO: una vez verificado el dominio propio en Resend, reemplazar por algo
 // como "Grageas <hola@tudominio.com>". onboarding@resend.dev solo funciona
@@ -109,22 +109,29 @@ export async function sendReminderEmail(params: {
   if (!resend) return;
 
   const { to, name, event, daysRemaining } = params;
+  const copy = reminderCopy(daysRemaining, event);
 
   await resend.emails.send({
     from: FROM_ADDRESS,
     to,
-    subject: `${reminderCopy(daysRemaining)} — ${event.name}`,
+    subject: `${copy} — ${event.name}`,
     html: `
       <div style="font-family: Georgia, 'Times New Roman', serif; color:#1c1a17;">
         <p>Hola ${name},</p>
-        <p>${reminderCopy(daysRemaining)}. ¡Te esperamos en ${event.location}!</p>
+        <p>${copy}</p>
       </div>
     `,
   });
 }
 
-export function reminderCopy(daysRemaining: number): string {
-  if (daysRemaining <= 0) return "¡Hoy es el día! Te esperamos para la presentación de Grageas";
+/** "Faltan X días..." / "Falta 1 día..." / mensaje especial el día del evento. */
+export function reminderCopy(daysRemaining: number, event: EventInfo): string {
+  if (daysRemaining <= 0) {
+    const time = event.date ? formatEventTimeEs(event.date) : null;
+    return time
+      ? `¡Hoy es el día! Te esperamos a las ${time} en ${event.location}`
+      : `¡Hoy es el día! Te esperamos en ${event.location}`;
+  }
   if (daysRemaining === 1) return "Falta 1 día para la presentación de Grageas, te esperamos";
   return `Faltan ${daysRemaining} días para la presentación de Grageas, te esperamos`;
 }

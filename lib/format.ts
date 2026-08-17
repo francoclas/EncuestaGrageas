@@ -15,3 +15,17 @@ export function formatEventDateEs(iso: string): string {
   }).format(date);
   return `${datePart}, ${timePart} hs`;
 }
+
+/**
+ * Solo la hora, en formato 24hs (ej: "18:30"), zona horaria del evento
+ * (Montevideo). Usada en el copy de los recordatorios ("te esperamos a las
+ * 18:30..."), no en la landing — no toca `formatEventDateEs` de arriba.
+ */
+export function formatEventTimeEs(iso: string): string {
+  return new Intl.DateTimeFormat("es-UY", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: "America/Montevideo",
+  }).format(new Date(iso));
+}
