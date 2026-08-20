@@ -1,6 +1,12 @@
 import { Resend } from "resend";
 import { EventInfo, ORGANIZER_EMAIL } from "./config";
-import { formatEventDateEs, formatEventTimeEs } from "./format";
+import { formatEventTimeEs } from "./format";
+import {
+  DEFAULT_CONFIRMATION_EMAIL_BODY,
+  buildConfirmationEmailVars,
+  confirmationBodyToHtml,
+  renderConfirmationEmailBody,
+} from "./emailTemplate";
 
 // TODO: una vez verificado el dominio propio en Resend, reemplazar por algo
 // como "Grageas <hola@tudominio.com>". onboarding@resend.dev solo funciona
@@ -14,10 +20,6 @@ function getResendClient(): Resend | null {
     return null;
   }
   return new Resend(apiKey);
-}
-
-function eventDateLine(event: EventInfo): string {
-  return event.date ? formatEventDateEs(event.date) : "Fecha a confirmar";
 }
 
 export async function sendConfirmationEmail(params: {
@@ -36,14 +38,15 @@ export async function sendConfirmationEmail(params: {
     ? `<p><a href="${googleCalendarUrl}" style="color:#cda349;">Agregar a Google Calendar</a></p>`
     : "";
 
+  const template = event.confirmationEmailBody?.trim() || DEFAULT_CONFIRMATION_EMAIL_BODY;
+  const bodyHtml = confirmationBodyToHtml(
+    renderConfirmationEmailBody(template, buildConfirmationEmailVars(name, event))
+  );
+
   const html = `
     <div style="font-family: Georgia, 'Times New Roman', serif; color:#1c1a17; max-width:480px;">
-      <h1 style="font-size:22px; margin-bottom:4px;">¡Listo, ${name}!</h1>
-      <p>Confirmamos tu registro para <strong>${event.name}</strong>.</p>
-      <p><strong>Cuándo:</strong> ${eventDateLine(event)}<br/>
-         <strong>Dónde:</strong> ${event.location}</p>
+      ${bodyHtml}
       ${calendarBlock}
-      <p>Te vamos a ir avisando a medida que se acerque la fecha. ¡Te esperamos!</p>
     </div>
   `;
 

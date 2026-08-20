@@ -111,3 +111,11 @@ export const registrationFormSchema = z
   });
 
 export type RegistrationFormInput = z.infer<typeof registrationFormSchema>;
+
+export const bulkDeleteSchema = z.object({
+  ids: z.array(z.string().uuid()).min(1, "No se especificaron registros"),
+});
+
+export const emailConfigSchema = z.object({
+  confirmationEmailBody: z.string().max(5000, "El mensaje es demasiado largo"),
+});

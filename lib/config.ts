@@ -6,6 +6,8 @@ export type EventInfo = {
   endDate: string | null;
   location: string;
   description: string;
+  /** Texto editable desde /admin/mensaje. Null = usar el default de lib/email.ts. */
+  confirmationEmailBody: string | null;
 };
 
 /**
@@ -21,6 +23,7 @@ export const DEFAULT_EVENT: EventInfo = {
   location: "Hotel Dazzler · Salón Ceibos",
   description:
     '"La pugna entre el éxito profesional y la vida personal" — reflexiones breves para decisiones profundas, de Washington Otero.',
+  confirmationEmailBody: null,
 };
 
 export const BOOK = {

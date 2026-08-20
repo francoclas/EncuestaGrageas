@@ -1,48 +1,45 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { AdminRegistrationsResponse } from "@/lib/admin";
 import { buildRegistrationsCsv, downloadCsv } from "@/lib/csv";
 import { todayYmdEs } from "@/lib/format";
 import { RegistrationsChart } from "@/components/admin/RegistrationsChart";
 import { RegistrationsTable } from "@/components/admin/RegistrationsTable";
+import { AddRegistrationModal } from "@/components/admin/AddRegistrationModal";
 
 export default function AdminDashboardPage() {
   const router = useRouter();
   const [data, setData] = useState<AdminRegistrationsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+
+  const refetch = useCallback(async () => {
+    try {
+      const res = await fetch("/api/admin/registrations");
+
+      if (res.status === 401) {
+        router.push("/admin/login");
+        return;
+      }
+      if (!res.ok) {
+        throw new Error("request failed");
+      }
+
+      const json = (await res.json()) as AdminRegistrationsResponse;
+      setData(json);
+      setError(null);
+    } catch {
+      setError("No pudimos cargar los registros. Probá recargar la página.");
+    }
+  }, [router]);
 
   useEffect(() => {
-    let cancelled = false;
-
-    async function load() {
-      try {
-        const res = await fetch("/api/admin/registrations");
-
-        if (res.status === 401) {
-          router.push("/admin/login");
-          return;
-        }
-        if (!res.ok) {
-          throw new Error("request failed");
-        }
-
-        const json = (await res.json()) as AdminRegistrationsResponse;
-        if (!cancelled) setData(json);
-      } catch {
-        if (!cancelled) {
-          setError("No pudimos cargar los registros. Probá recargar la página.");
-        }
-      }
-    }
-
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, [router]);
+    refetch();
+  }, [refetch]);
 
   async function handleLogout() {
     setIsLoggingOut(true);
@@ -69,6 +66,12 @@ export default function AdminDashboardPage() {
       <header className="flex items-center justify-between border-b border-gold/15 px-6 py-5 sm:px-10">
         <h1 className="font-serif text-xl tracking-wide text-gold">Panel de Grageas</h1>
         <div className="flex items-center gap-4">
+          <Link
+            href="/admin/mensaje"
+            className="text-sm text-paper-muted transition-colors duration-200 hover:text-gold-active"
+          >
+            Mensaje de email
+          </Link>
           <button
             type="button"
             onClick={handleExportCsv}
@@ -109,14 +112,29 @@ export default function AdminDashboardPage() {
             </section>
 
             <section className="mt-8 rounded-lg border border-gold/15 p-5 sm:p-6">
-              <h2 className="font-serif text-lg text-paper">Registros</h2>
+              <div className="flex items-center justify-between">
+                <h2 className="font-serif text-lg text-paper">Registros</h2>
+                <button
+                  type="button"
+                  onClick={() => setIsAddModalOpen(true)}
+                  className="cursor-pointer rounded-full border border-gold/30 px-4 py-1.5 text-sm text-paper-muted transition-colors duration-200 hover:border-gold-active hover:text-gold-active"
+                >
+                  Agregar registro manual
+                </button>
+              </div>
               <div className="mt-4">
-                <RegistrationsTable registrations={data.registrations} />
+                <RegistrationsTable registrations={data.registrations} onChanged={refetch} />
               </div>
             </section>
           </>
         )}
       </main>
+
+      <AddRegistrationModal
+        open={isAddModalOpen}
+        onClose={() => setIsAddModalOpen(false)}
+        onCreated={refetch}
+      />
     </div>
   );
 }

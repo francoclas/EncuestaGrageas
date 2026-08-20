@@ -1,25 +1,13 @@
-import { NextResponse } from "next/server";
-import { createSupabaseRouteClient } from "@/lib/supabase-auth/server";
+import { NextRequest, NextResponse } from "next/server";
+import { requireAdminSession } from "@/lib/adminAuth";
+import { getSupabaseServerClient } from "@/lib/supabase-server";
+import { registrationSchema } from "@/lib/validation";
 
 export async function GET() {
-  let supabase;
-  try {
-    supabase = await createSupabaseRouteClient();
-  } catch (err) {
-    console.error(err);
-    return NextResponse.json({ error: "Supabase Auth no está configurado" }, { status: 500 });
-  }
+  const auth = await requireAdminSession();
+  if (!auth.ok) return auth.response;
 
-  // El middleware ya bloquea esta ruta sin sesión, pero cada handler vuelve a
-  // validar por su cuenta — no hay que confiar solo en el middleware.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return NextResponse.json({ error: "No autorizado" }, { status: 401 });
-  }
-
-  const { data: registrations, error } = await supabase
+  const { data: registrations, error } = await auth.supabase
     .from("registrations")
     .select(
       "id, name, contact_channel, email, phone, wants_calendar, last_reminder_sent, created_at"
@@ -41,4 +29,56 @@ export async function GET() {
   );
 
   return NextResponse.json({ registrations: registrations ?? [], countsByDay });
+}
+
+// Alta manual desde el panel — para gente que confirmó por otro medio
+// (llamada, mensaje directo). A diferencia de /api/register, no dispara
+// email/WhatsApp de confirmación.
+export async function POST(request: NextRequest) {
+  const auth = await requireAdminSession();
+  if (!auth.ok) return auth.response;
+
+  const body = await request.json().catch(() => null);
+  if (!body) {
+    return NextResponse.json({ error: "Body inválido" }, { status: 400 });
+  }
+
+  const parsed = registrationSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: "Datos inválidos", issues: parsed.error.flatten() },
+      { status: 400 }
+    );
+  }
+
+  const { name, contactChannel, email, phone, wantsCalendar } = parsed.data;
+
+  const supabase = getSupabaseServerClient();
+  if (!supabase) {
+    return NextResponse.json(
+      { error: "El servidor no tiene Supabase configurado todavía." },
+      { status: 500 }
+    );
+  }
+
+  const { data: registration, error } = await supabase
+    .from("registrations")
+    .insert({
+      name,
+      contact_channel: contactChannel,
+      email: email || null,
+      phone: phone || null,
+      wants_calendar: wantsCalendar,
+    })
+    .select(
+      "id, name, contact_channel, email, phone, wants_calendar, last_reminder_sent, created_at"
+    )
+    .single();
+
+  if (error) {
+    console.error("Error insertando registro manual desde el admin", error);
+    return NextResponse.json({ error: "No pudimos guardar el registro" }, { status: 500 });
+  }
+
+  return NextResponse.json({ registration }, { status: 201 });
 }

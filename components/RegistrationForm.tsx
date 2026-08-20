@@ -98,6 +98,11 @@ export function RegistrationForm() {
         <p className="mt-3 text-paper-muted">
           Te vamos a avisar por el canal que elegiste a medida que se acerque la fecha.
         </p>
+        <p className="mt-3 text-paper-muted">
+          Si asistís en vehículo propio, te sugerimos notificarlo directamente al hotel con
+          anticipación: contás con lugar de estacionamiento reservado y una tarifa preferencial
+          para los invitados del evento.
+        </p>
         {result.googleCalendarUrl && (
           <a
             href={result.googleCalendarUrl}

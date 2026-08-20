@@ -8,7 +8,9 @@ export async function getEventConfig(): Promise<EventInfo> {
 
   const { data, error } = await supabase
     .from("event_config")
-    .select("event_name, event_date, event_end_date, location, description")
+    .select(
+      "event_name, event_date, event_end_date, location, description, confirmation_email_body"
+    )
     .eq("id", 1)
     .maybeSingle();
 
@@ -20,5 +22,6 @@ export async function getEventConfig(): Promise<EventInfo> {
     endDate: data.event_end_date ?? null,
     location: data.location ?? DEFAULT_EVENT.location,
     description: data.description ?? DEFAULT_EVENT.description,
+    confirmationEmailBody: data.confirmation_email_body ?? null,
   };
 }

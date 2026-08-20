@@ -74,3 +74,8 @@ create policy "anyone can read event config"
 
 -- Sin política de insert/update/delete en ninguna de las dos tablas: solo el
 -- service role (backend y script de administración) puede escribir.
+
+-- Cuerpo editable del email de confirmación (panel /admin/mensaje). Null =
+-- todavía no se editó, se usa el default hardcodeado en lib/email.ts.
+alter table event_config
+  add column if not exists confirmation_email_body text;
