@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { AdminRegistrationsResponse } from "@/lib/admin";
 import { buildRegistrationsCsv, downloadCsv } from "@/lib/csv";
 import { todayYmdEs } from "@/lib/format";
+import { AdminHeader } from "@/components/admin/AdminHeader";
 import { RegistrationsChart } from "@/components/admin/RegistrationsChart";
 import { RegistrationsTable } from "@/components/admin/RegistrationsTable";
 import { AddRegistrationModal } from "@/components/admin/AddRegistrationModal";
@@ -14,7 +14,6 @@ export default function AdminDashboardPage() {
   const router = useRouter();
   const [data, setData] = useState<AdminRegistrationsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
   const refetch = useCallback(async () => {
@@ -41,16 +40,6 @@ export default function AdminDashboardPage() {
     refetch();
   }, [refetch]);
 
-  async function handleLogout() {
-    setIsLoggingOut(true);
-    try {
-      await fetch("/api/admin/logout", { method: "POST" });
-    } finally {
-      router.push("/admin/login");
-      router.refresh();
-    }
-  }
-
   function handleExportCsv() {
     if (!data || data.registrations.length === 0) return;
     const csv = buildRegistrationsCsv(data.registrations);
@@ -63,33 +52,16 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="min-h-screen bg-card-bg">
-      <header className="flex items-center justify-between border-b border-gold/15 px-6 py-5 sm:px-10">
-        <h1 className="font-serif text-xl tracking-wide text-gold">Panel de Grageas</h1>
-        <div className="flex items-center gap-4">
-          <Link
-            href="/admin/mensaje"
-            className="text-sm text-paper-muted transition-colors duration-200 hover:text-gold-active"
-          >
-            Mensaje de email
-          </Link>
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            disabled={!data || data.registrations.length === 0}
-            className="cursor-pointer rounded-full border border-gold/30 px-4 py-1.5 text-sm text-paper-muted transition-colors duration-200 hover:border-gold-active hover:text-gold-active disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-gold/30 disabled:hover:text-paper-muted"
-          >
-            Exportar CSV
-          </button>
-          <button
-            type="button"
-            onClick={handleLogout}
-            disabled={isLoggingOut}
-            className="cursor-pointer text-sm text-paper-muted transition-colors duration-200 hover:text-gold-active disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {isLoggingOut ? "Saliendo..." : "Cerrar sesión"}
-          </button>
-        </div>
-      </header>
+      <AdminHeader>
+        <button
+          type="button"
+          onClick={handleExportCsv}
+          disabled={!data || data.registrations.length === 0}
+          className="cursor-pointer rounded-full border border-gold/30 px-4 py-1.5 text-sm text-paper-muted transition-colors duration-200 hover:border-gold-active hover:text-gold-active disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-gold/30 disabled:hover:text-paper-muted"
+        >
+          Exportar CSV
+        </button>
+      </AdminHeader>
 
       <main className="mx-auto max-w-5xl px-6 py-8 sm:px-10">
         {error && <p className="mb-6 text-sm text-red-400">{error}</p>}

@@ -79,3 +79,24 @@ create policy "anyone can read event config"
 -- todavía no se editó, se usa el default hardcodeado en lib/email.ts.
 alter table event_config
   add column if not exists confirmation_email_body text;
+
+-- Calendario de días en los que se manda recordatorio a todos los
+-- registrados (panel /admin/mensaje). Fecha calendario absoluta, no "días
+-- antes" relativo — más simple de mostrar en un calendario visual y de
+-- razonar para el admin. La excepción del día del evento ("¡Hoy es el
+-- día!") no depende de esta tabla, se maneja aparte en el cron.
+create table if not exists reminder_schedule (
+  id uuid primary key default gen_random_uuid(),
+  reminder_date date not null unique,
+  enabled boolean default true
+);
+
+alter table reminder_schedule enable row level security;
+
+create policy "authenticated can read reminder_schedule"
+  on reminder_schedule for select
+  to authenticated
+  using (true);
+
+-- Sin política de insert/update/delete: solo el service role (backend)
+-- escribe, mismo patrón que `registrations` y `event_config`.

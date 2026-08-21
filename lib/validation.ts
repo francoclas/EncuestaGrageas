@@ -119,3 +119,8 @@ export const bulkDeleteSchema = z.object({
 export const emailConfigSchema = z.object({
   confirmationEmailBody: z.string().max(5000, "El mensaje es demasiado largo"),
 });
+
+export const reminderScheduleSchema = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha inválida"),
+  enabled: z.boolean(),
+});

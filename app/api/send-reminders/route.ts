@@ -55,6 +55,30 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ skipped: true, reason: "El evento ya pasó" });
   }
 
+  // El día del evento es una excepción que no depende del calendario (se
+  // manda siempre). Cualquier otro día, solo se manda si el admin lo marcó
+  // en /admin/mensaje.
+  if (daysRemaining > 0) {
+    const { data: scheduled, error: scheduleError } = await supabase
+      .from("reminder_schedule")
+      .select("reminder_date")
+      .eq("reminder_date", today)
+      .eq("enabled", true)
+      .maybeSingle();
+
+    if (scheduleError) {
+      console.error("Error leyendo el calendario de recordatorios", scheduleError);
+      return NextResponse.json(
+        { error: "No pudimos leer el calendario de recordatorios" },
+        { status: 500 }
+      );
+    }
+
+    if (!scheduled) {
+      return NextResponse.json({ skipped: true, reason: "No hay recordatorio programado para hoy" });
+    }
+  }
+
   // `last_reminder_sent` empieza en null (nunca se mandó nada), así que el
   // filtro tiene que cubrir tanto null como "no es hoy" — un .neq() solo no
   // matchea filas null en SQL.

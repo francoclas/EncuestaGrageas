@@ -112,16 +112,39 @@ export async function sendReminderEmail(params: {
   if (!resend) return;
 
   const { to, name, event, daysRemaining } = params;
-  const copy = reminderCopy(daysRemaining, event);
+
+  // Excepción: el día del evento manda el mensaje especial fijo, no la
+  // plantilla editable (mismo comportamiento de siempre).
+  if (daysRemaining <= 0) {
+    const copy = reminderCopy(daysRemaining, event);
+    await resend.emails.send({
+      from: FROM_ADDRESS,
+      to,
+      subject: `${copy} — ${event.name}`,
+      html: `
+        <div style="font-family: Georgia, 'Times New Roman', serif; color:#1c1a17;">
+          <p>Hola ${name},</p>
+          <p>${copy}</p>
+        </div>
+      `,
+    });
+    return;
+  }
+
+  // Recordatorios programados por el calendario: mismo texto que el email
+  // de confirmación (el admin lo edita una sola vez en /admin/mensaje).
+  const template = event.confirmationEmailBody?.trim() || DEFAULT_CONFIRMATION_EMAIL_BODY;
+  const bodyHtml = confirmationBodyToHtml(
+    renderConfirmationEmailBody(template, buildConfirmationEmailVars(name, event))
+  );
 
   await resend.emails.send({
     from: FROM_ADDRESS,
     to,
-    subject: `${copy} — ${event.name}`,
+    subject: `Recordatorio — ${event.name}`,
     html: `
-      <div style="font-family: Georgia, 'Times New Roman', serif; color:#1c1a17;">
-        <p>Hola ${name},</p>
-        <p>${copy}</p>
+      <div style="font-family: Georgia, 'Times New Roman', serif; color:#1c1a17; max-width:480px;">
+        ${bodyHtml}
       </div>
     `,
   });
