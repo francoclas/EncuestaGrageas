@@ -7,7 +7,6 @@ import {
   registrationFormSchema,
   RegistrationFormInput,
 } from "@/lib/validation";
-import { COUNTRY_CODES, DEFAULT_COUNTRY_CODE } from "@/lib/countryCodes";
 
 // Estilo "línea" compartido por todos los inputs de texto del form: sin caja,
 // solo un borde inferior dorado tenue que se ilumina al enfocar — consistente
@@ -15,6 +14,10 @@ import { COUNTRY_CODES, DEFAULT_COUNTRY_CODE } from "@/lib/countryCodes";
 const fieldClasses =
   "w-full border-0 bg-transparent px-0.5 py-2 text-paper placeholder:text-placeholder outline-none";
 
+// El selector de canal (Email / WhatsApp) y el teléfono están ocultos por
+// ahora: el form público solo pide email. `contactChannel` queda fijo en
+// "email" — el schema (compartido con el modal de alta manual del admin, que
+// sí sigue soportando WhatsApp) no se tocó, solo se dejó de mostrar acá.
 export function RegistrationForm() {
   const [result, setResult] = useState<
     | { status: "idle" }
@@ -25,8 +28,6 @@ export function RegistrationForm() {
   const {
     register,
     handleSubmit,
-    watch,
-    setValue,
     formState: { errors, isSubmitting },
   } = useForm<RegistrationFormInput>({
     resolver: zodResolver(registrationFormSchema),
@@ -34,13 +35,11 @@ export function RegistrationForm() {
       name: "",
       contactChannel: "email",
       email: "",
-      phoneCountryCode: DEFAULT_COUNTRY_CODE,
+      phoneCountryCode: "",
       phoneNumber: "",
       wantsCalendar: false,
     },
   });
-
-  const contactChannel = watch("contactChannel");
 
   async function onSubmit(values: RegistrationFormInput) {
     setResult({ status: "idle" });
@@ -136,104 +135,33 @@ export function RegistrationForm() {
         {errors.name && <p className="mt-1 text-sm text-red-400">{errors.name.message}</p>}
       </div>
 
-      <fieldset>
-        <legend className="block text-sm font-medium text-paper">
-          ¿Cómo preferís que te avisemos?
-        </legend>
-        <div className="mt-2 flex gap-2.5" role="group" aria-label="Canal de contacto preferido">
-          {(
-            [
-              { value: "email", label: "Email" },
-              { value: "whatsapp", label: "WhatsApp" },
-            ] as const
-          ).map((option) => {
-            const active = contactChannel === option.value;
-            return (
-              <button
-                key={option.value}
-                type="button"
-                aria-pressed={active}
-                onClick={() =>
-                  setValue("contactChannel", option.value, { shouldValidate: true })
-                }
-                className={`flex-1 cursor-pointer border px-3 py-3 text-center text-[13px] tracking-wide transition-all duration-200 ${
-                  active
-                    ? "border-gold-active bg-gold/[0.08] text-gold-active"
-                    : "border-gold/30 bg-transparent text-paper-muted"
-                }`}
-              >
-                {option.label}
-              </button>
-            );
-          })}
+      <div>
+        <label htmlFor="email" className="block text-sm font-medium text-paper">
+          Email
+        </label>
+        <div className="group mt-1 flex items-center gap-2 border-b border-gold/30 transition-colors duration-200 focus-within:border-gold-active">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.5}
+            className="h-4 w-4 shrink-0 text-gold/50 transition-colors duration-200 group-focus-within:text-gold-active"
+          >
+            <rect x="3" y="5" width="18" height="14" rx="1" />
+            <path d="M3 7l9 6 9-6" />
+          </svg>
+          <input
+            id="email"
+            type="email"
+            autoComplete="email"
+            placeholder="tunombre@correo.com"
+            {...register("email")}
+            className={fieldClasses}
+          />
         </div>
-        {errors.contactChannel && (
-          <p className="mt-1 text-sm text-red-400">{errors.contactChannel.message}</p>
-        )}
-      </fieldset>
-
-      {contactChannel === "email" && (
-        <div>
-          <label htmlFor="email" className="block text-sm font-medium text-paper">
-            Email
-          </label>
-          <div className="group mt-1 flex items-center gap-2 border-b border-gold/30 transition-colors duration-200 focus-within:border-gold-active">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={1.5}
-              className="h-4 w-4 shrink-0 text-gold/50 transition-colors duration-200 group-focus-within:text-gold-active"
-            >
-              <rect x="3" y="5" width="18" height="14" rx="1" />
-              <path d="M3 7l9 6 9-6" />
-            </svg>
-            <input
-              id="email"
-              type="email"
-              autoComplete="email"
-              placeholder="tunombre@correo.com"
-              {...register("email")}
-              className={fieldClasses}
-            />
-          </div>
-          {errors.email && <p className="mt-1 text-sm text-red-400">{errors.email.message}</p>}
-        </div>
-      )}
-
-      {contactChannel === "whatsapp" && (
-        <div>
-          <label htmlFor="phoneNumber" className="block text-sm font-medium text-paper">
-            Teléfono
-          </label>
-          <div className="mt-1 flex items-stretch border-b border-gold/30 transition-colors duration-200 focus-within:border-gold-active">
-            <select
-              {...register("phoneCountryCode")}
-              aria-label="Código de país"
-              className="shrink-0 border-r border-gold/30 bg-transparent py-2 pr-2 pl-0.5 text-paper outline-none [&>option]:bg-card-bg"
-            >
-              {COUNTRY_CODES.map((country) => (
-                <option key={country.dial} value={country.dial}>
-                  {country.flag} {country.dial}
-                </option>
-              ))}
-            </select>
-            <input
-              id="phoneNumber"
-              type="tel"
-              inputMode="numeric"
-              placeholder="99 123 456"
-              maxLength={13}
-              {...register("phoneNumber")}
-              className={`${fieldClasses} pl-2`}
-            />
-          </div>
-          {errors.phoneNumber && (
-            <p className="mt-1 text-sm text-red-400">{errors.phoneNumber.message}</p>
-          )}
-        </div>
-      )}
+        {errors.email && <p className="mt-1 text-sm text-red-400">{errors.email.message}</p>}
+      </div>
 
       <label
         htmlFor="wantsCalendar"
